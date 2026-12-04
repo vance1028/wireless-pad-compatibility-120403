@@ -1,0 +1,205 @@
+{
+  "pads": [
+    {
+      "id": "P1",
+      "mode": "old",
+      "coils": [
+        "C11",
+        "C12"
+      ]
+    },
+    {
+      "id": "P2",
+      "mode": "with-receiver",
+      "coils": [
+        "C21",
+        "C22"
+      ]
+    }
+  ],
+  "guardUnits": {
+    "probeMaximumW": 1.4,
+    "lossLimitW": 0.82,
+    "maximumTempC": 42,
+    "sensorErrorW": 0.06
+  },
+  "cleanReference": [
+    {
+      "coil": "C11",
+      "offset": [
+        0,
+        3
+      ],
+      "loss": [
+        0.09,
+        0.31
+      ],
+      "quality": [
+        21,
+        29
+      ]
+    },
+    {
+      "coil": "C11",
+      "offset": [
+        4,
+        8
+      ],
+      "loss": [
+        0.21,
+        0.57
+      ],
+      "quality": [
+        13,
+        22
+      ]
+    },
+    {
+      "coil": "C12",
+      "offset": [
+        0,
+        4
+      ],
+      "loss": [
+        0.14,
+        0.33
+      ],
+      "quality": [
+        19,
+        28
+      ]
+    },
+    {
+      "coil": "C21",
+      "offset": [
+        0,
+        5
+      ],
+      "loss": [
+        0.08,
+        0.35
+      ],
+      "quality": [
+        19,
+        28
+      ]
+    }
+  ],
+  "conflicts": [
+    {
+      "coils": [
+        "C11",
+        "C21"
+      ],
+      "window": [
+        40,
+        88
+      ]
+    },
+    {
+      "coils": [
+        "C12",
+        "C22"
+      ],
+      "window": [
+        52,
+        83
+      ]
+    }
+  ],
+  "episodes": [
+    {
+      "id": "E1",
+      "pad": "P1",
+      "receiver": "R1",
+      "start": 21,
+      "end": 51
+    },
+    {
+      "id": "E2",
+      "pad": "P1",
+      "receiver": "R4",
+      "start": 53
+    },
+    {
+      "id": "E3",
+      "pad": "P2",
+      "receiver": "R5",
+      "start": 44
+    }
+  ],
+  "tx": [
+    {
+      "pad": "P1",
+      "coil": "C11",
+      "boot": "b2",
+      "seq": 4,
+      "cycle": 15,
+      "txWatts": 1.3,
+      "qualityFactor": 21,
+      "tempC": 32,
+      "at": 46
+    },
+    {
+      "pad": "P1",
+      "coil": "C11",
+      "boot": "b2",
+      "seq": 5,
+      "cycle": 16,
+      "txWatts": 1.34,
+      "qualityFactor": 11,
+      "tempC": 37,
+      "at": 58
+    },
+    {
+      "pad": "P1",
+      "coil": "C12",
+      "boot": "b2",
+      "seq": 6,
+      "cycle": 17,
+      "txWatts": 1.27,
+      "qualityFactor": 23,
+      "tempC": 36,
+      "at": 63
+    }
+  ],
+  "rx": [
+    {
+      "receiver": "R1",
+      "boot": "g3",
+      "cycle": 15,
+      "rxWatts": 1.08,
+      "rxAt": 47,
+      "arrived": 62
+    },
+    {
+      "receiver": "R4",
+      "boot": "g1",
+      "cycle": 16,
+      "rxWatts": 0.39,
+      "rxAt": 59,
+      "arrived": 63
+    }
+  ],
+  "steps": [
+    {
+      "pad": "P2",
+      "coil": "C21",
+      "action": "probe",
+      "start": 61,
+      "end": 75
+    },
+    {
+      "pad": "P1",
+      "coil": "C11",
+      "action": "limit",
+      "requested": 64
+    },
+    {
+      "pad": "P1",
+      "coil": "C11",
+      "action": "stopped",
+      "actual": 74
+    }
+  ]
+}
