@@ -1,0 +1,443 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>无线充电垫耦合测量台架 · 本地模拟</title>
+<style>
+  :root{
+    --bg:#f4f6f9; --panel:#ffffff; --ink:#16202e; --muted:#5d6b7e; --line:#dce3ec;
+    --brand:#0f766e; --brand-ink:#0b5c56; --brand-soft:#e6f4f2;
+    --ok:#15803d; --ok-soft:#e7f5ec; --warn:#b45309; --warn-soft:#fdf1e1;
+    --halt:#b91c1c; --halt-soft:#fdeaea; --probe:#1d4ed8; --probe-soft:#e8efff;
+    --shadow:0 1px 2px rgba(16,24,40,.06),0 4px 16px rgba(16,24,40,.06);
+    --radius:14px;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:"PingFang SC","Microsoft YaHei","Noto Sans CJK SC",system-ui,-apple-system,"Segoe UI",sans-serif;
+    background:var(--bg);color:var(--ink);font-size:14px;line-height:1.55}
+  header.top{background:linear-gradient(120deg,#0b3b38,#0f766e 70%);color:#fff;padding:18px 26px;display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between}
+  header.top h1{font-size:19px;margin:0;font-weight:700;letter-spacing:.5px}
+  header.top .sub{font-size:12.5px;opacity:.85;margin-top:3px}
+  .badges{display:flex;gap:8px;flex-wrap:wrap}
+  .badge{background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.25);border-radius:999px;padding:4px 12px;font-size:12.5px;display:inline-flex;gap:6px;align-items:center}
+  .dot{width:8px;height:8px;border-radius:50%;background:#7ee2b8;box-shadow:0 0 0 3px rgba(126,226,184,.25)}
+  .wrap{max-width:1280px;margin:0 auto;padding:20px 22px 60px}
+  .stats{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;margin-bottom:18px}
+  .stat{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:12px 16px;box-shadow:var(--shadow)}
+  .stat .n{font-size:26px;font-weight:750;line-height:1.1}
+  .stat .l{color:var(--muted);font-size:12.5px;margin-top:2px}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;align-items:start}
+  .panel{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:16px 18px;margin-bottom:16px}
+  .panel h2{font-size:15.5px;margin:0 0 4px;display:flex;align-items:center;gap:8px}
+  .panel .hint{color:var(--muted);font-size:12.5px;margin:0 0 12px}
+  .pad-card{border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:14px;background:#fbfcfe}
+  .pad-head{display:flex;justify-content:space-between;gap:10px;align-items:flex-start;flex-wrap:wrap}
+  .pad-title{font-weight:700;font-size:15px}
+  .pad-mode{font-size:11.5px;color:var(--brand-ink);background:var(--brand-soft);border-radius:6px;padding:2px 8px;margin-left:8px;font-weight:600}
+  .headline{font-size:13px;color:var(--muted);margin-top:3px}
+  .receiver-line{font-size:12.5px;margin:8px 0 10px;padding:7px 10px;background:#f1f5f9;border-radius:8px;color:#334155}
+  .coil{border:1px solid var(--line);border-radius:10px;padding:12px;margin-top:10px;background:#fff}
+  .coil-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+  .coil-id{font-weight:700;font-size:14px;letter-spacing:.3px}
+  .st{font-size:11.5px;font-weight:700;border-radius:999px;padding:2.5px 10px;white-space:nowrap}
+  .st-idle{background:#eef2f7;color:#475569}
+  .st-probing{background:var(--probe-soft);color:var(--probe)}
+  .st-charging{background:var(--ok-soft);color:var(--ok)}
+  .st-halted{background:var(--halt-soft);color:var(--halt)}
+  .st-stopped{background:#f1f5f9;color:#334155}
+  .st-energy{background:var(--warn-soft);color:var(--warn)}
+  .metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:10px 0}
+  .metric{background:#f8fafc;border:1px solid #eef2f7;border-radius:8px;padding:6px 9px}
+  .metric b{display:block;font-size:14.5px;font-variant-numeric:tabular-nums}
+  .metric span{font-size:11px;color:var(--muted)}
+  .guide{border-left:3px solid var(--brand);background:var(--brand-soft);border-radius:0 8px 8px 0;padding:8px 11px;margin:8px 0;font-size:12.8px}
+  .guide.halt{border-color:var(--halt);background:var(--halt-soft)}
+  .guide.probe{border-color:var(--probe);background:var(--probe-soft)}
+  .guide b{display:block;margin-bottom:2px}
+  .guide ul{margin:4px 0 0;padding-left:18px}
+  .btnrow{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+  button{font:inherit;font-size:13px;border-radius:9px;border:1px solid var(--line);background:#fff;color:var(--ink);padding:7px 14px;cursor:pointer;transition:.12s}
+  button:hover{border-color:#94a3b8;background:#f8fafc}
+  button.primary{background:var(--brand);border-color:var(--brand);color:#fff;font-weight:650}
+  button.primary:hover{background:var(--brand-ink)}
+  button.probe{background:var(--probe);border-color:var(--probe);color:#fff;font-weight:650}
+  button.probe:hover{filter:brightness(.94)}
+  button.charge{background:var(--ok);border-color:var(--ok);color:#fff;font-weight:650}
+  button.charge:hover{filter:brightness(.94)}
+  button.danger{background:#fff;border-color:#fca5a5;color:var(--halt);font-weight:650}
+  button.danger:hover{background:var(--halt-soft)}
+  button:disabled{opacity:.45;cursor:not-allowed}
+  form.ops{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+  label.field{display:flex;flex-direction:column;gap:4px;font-size:12.5px;color:var(--muted)}
+  input,select{font:inherit;font-size:13.5px;padding:7px 9px;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--ink)}
+  input:focus,select:focus{outline:2px solid rgba(15,118,110,.25);border-color:var(--brand)}
+  .full{grid-column:1/-1}
+  .row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .prohibition{border:1px solid #f3c2c2;background:#fff8f8;border-radius:12px;padding:13px 15px;margin-bottom:12px}
+  .prohibition h3{margin:0 0 6px;font-size:14px;color:var(--halt);display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+  .tag{font-size:11px;border-radius:6px;padding:2px 8px;font-weight:700}
+  .tag.now{background:var(--halt);color:#fff}
+  .tag.hist{background:#fee2e2;color:#991b1b}
+  table.witness{width:100%;border-collapse:collapse;font-size:12.3px;margin:8px 0}
+  table.witness th,table.witness td{border:1px solid #f0d4d4;padding:5px 8px;text-align:left;vertical-align:top}
+  table.witness th{background:#fdf0f0;color:#7f1d1d;width:120px;font-weight:600}
+  .reason{font-size:12.5px;margin:3px 0;padding-left:16px;position:relative}
+  .reason::before{content:"▪";position:absolute;left:2px;color:var(--halt)}
+  .nextallowed{background:#f0f9ff;border:1px solid #bae6fd;border-radius:9px;padding:9px 12px;font-size:12.6px;margin-top:8px}
+  .nextallowed b{color:#075985}
+  .audit{max-height:420px;overflow:auto;border:1px solid var(--line);border-radius:10px;background:#0f172a;color:#dbe7f3;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:11.8px}
+  .audit .a{padding:5px 11px;border-bottom:1px solid #1e293b;white-space:normal;word-break:break-word}
+  .audit .a .seq{color:#7dd3fc;margin-right:7px}
+  .audit .a.t-decision-halt{background:rgba(185,28,28,.22)}
+  .audit .a.t-decision-continue{background:rgba(21,128,61,.16)}
+  .audit .a.t-decision-probe{background:rgba(29,78,216,.16)}
+  .audit .a.t-stop-fact{color:#fca5a5}
+  .audit .a.t-rx-unattributed{color:#fcd34d}
+  .muted{color:var(--muted)}
+  .toast{position:fixed;right:22px;bottom:22px;max-width:420px;background:#111827;color:#fff;padding:12px 16px;border-radius:11px;box-shadow:var(--shadow);opacity:0;transform:translateY(8px);transition:.2s;pointer-events:none;z-index:50;font-size:13px}
+  .toast.show{opacity:1;transform:none}
+  .toast.err{background:#991b1b}
+  .split2{display:grid;grid-template-columns:1fr 1fr;gap:16px;align-items:start}
+  @media (max-width:980px){.grid,.split2{grid-template-columns:1fr}.stats{grid-template-columns:repeat(2,1fr)}.metrics{grid-template-columns:repeat(2,1fr)}}
+</style>
+</head>
+<body>
+<header class="top">
+  <div>
+    <h1>无线充电垫耦合测量台架</h1>
+    <div class="sub">休息室并排垫 · 线圈 / 偏移 / 功耗核对 · 开始用垫 → 低能试探 → 位置调整 → 继续充电 → 维护复查</div>
+  </div>
+  <div class="badges">
+    <span class="badge"><span class="dot"></span>仅连接本机模拟设备 127.0.0.1</span>
+    <span class="badge">逻辑时钟 t=<b id="clock">0</b></span>
+    <span class="badge" id="sse-badge">实时事件连接中…</span>
+  </div>
+</header>
+
+<div class="wrap">
+  <div class="stats" id="stats"></div>
+
+  <div class="grid">
+    <div>
+      <div class="panel">
+        <h2>🧭 旅客现场视图</h2>
+        <p class="hint">是否正在供能以真实发端实测与停档回告为准；“App/链路已连接”只表示接收器在线，不等于送电。调整建议来自干净参考曲线核对。</p>
+        <div id="pads"></div>
+      </div>
+
+      <div class="panel">
+        <h2>🔧 模拟现场操作</h2>
+        <p class="hint">可新接一台模拟接收器、实际改变偏移或放置充电壳/金属干扰体，然后对指定线圈重新办理低能试探。</p>
+        <form class="ops" id="attach-form">
+          <label class="field">接入到垫
+            <select name="padId"><option value="P1">P1（旧款垫 · C11/C12）</option><option value="P2" selected>P2（新款垫 · C21/C22）</option></select>
+          </label>
+          <label class="field">接收器标识（留空自动）
+            <input name="receiverId" placeholder="例如 R9" autocomplete="off">
+          </label>
+          <label class="field">接收器类型
+            <select name="kind"><option value="new">新款（报功率/温度/偏移）</option><option value="old">旧款（仅上报能量进入）</option></select>
+          </label>
+          <label class="field">型号（可选）
+            <input name="model" placeholder="NX-Power / OLD-ENTRY" autocomplete="off">
+          </label>
+          <div class="row2 full">
+            <label class="field">初始偏移 x (mm)<input name="x" type="number" step="0.5" value="0"></label>
+            <label class="field">初始偏移 y (mm)<input name="y" type="number" step="0.5" value="0"></label>
+          </div>
+          <label class="field">初始干扰物
+            <select name="object"><option value="none">无</option><option value="case">充电壳</option><option value="metal">金属小物件</option></select>
+          </label>
+          <div style="display:flex;align-items:flex-end"><button class="primary" type="submit">① 接入新接收器并就位</button></div>
+        </form>
+
+        <hr style="border:0;border-top:1px solid var(--line);margin:16px 0">
+
+        <form class="ops" id="physical-form">
+          <label class="field full">选择已就位接收器
+            <select name="receiverId" id="receiver-select"></select>
+          </label>
+          <div class="row2 full">
+            <label class="field">实际偏移 x (mm)<input name="x" id="move-x" type="number" step="0.5" value="0"></label>
+            <label class="field">实际偏移 y (mm)<input name="y" id="move-y" type="number" step="0.5" value="0"></label>
+          </div>
+          <label class="field">干扰物事实
+            <select name="object" id="object-select">
+              <option value="none">移除 / 无</option><option value="case">放置充电壳</option><option value="metal">放置金属小物件</option>
+            </select>
+          </label>
+          <label class="field">试探档 (W，≤1.4)
+            <select name="levelW"><option value="0.5">0.5 最低档</option><option value="0.9" selected>0.9 低能档</option><option value="1.2">1.2 中高档</option><option value="1.4">1.4 上限档</option></select>
+          </label>
+          <div class="full btnrow">
+            <button type="button" data-action="move">② 应用位置调整（实际改变偏移）</button>
+            <button type="button" data-action="object">③ 设置/移除干扰物</button>
+          </div>
+          <div class="full btnrow">
+            <button type="button" class="probe" data-action="reprocess-selected">④ 对选中垫线圈重新办理低能试探</button>
+            <select id="target-coil" style="padding:7px 9px;border:1px solid var(--line);border-radius:9px"></select>
+            <button type="button" class="charge" data-action="charge-selected">继续充电</button>
+            <button type="button" class="danger" data-action="stop-selected">停止</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <div>
+      <div class="panel">
+        <h2>🛠️ 维护复查</h2>
+        <p class="hint">每次“应暂停”都保留导致禁止升档的测量组、停档事实链与下一次允许的测试范围；历史记录在解除后仍可回查。</p>
+        <div id="prohibitions"></div>
+        <div class="btnrow" style="margin-top:6px">
+          <button type="button" data-action="replay-fixture">回查 data/inputs.json 交接记录（R1/R4 重叠事件）</button>
+        </div>
+        <div id="fixture-review" style="margin-top:12px"></div>
+      </div>
+
+      <div class="panel">
+        <h2>📜 台架审计流</h2>
+        <p class="hint">事件按台架入库顺序；判定、迟来归属、冲突拒绝、请求/停止事实均留痕。</p>
+        <div class="audit" id="audit"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const $ = (s, r=document) => r.querySelector(s)
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))
+const STATUS = {
+  idle:['空闲','st-idle'], probing:['低能试探中','st-probing'], charging:['正在供能','st-charging'],
+  halted:['暂停 / 禁止升档','st-halted'], stopped:['已停止','st-stopped'], 'last-energy':['最后实测有能','st-energy'],
+}
+const OBJ_CN = { none:'无', case:'充电壳', metal:'金属小物件' }
+let state = null
+let toastTimer = null
+let syncedRecId = null
+function toast(msg, isErr=false){ const t=$('#toast'); t.textContent=msg; t.className='toast show'+(isErr?' err':''); clearTimeout(toastTimer); toastTimer=setTimeout(()=>t.className='toast', 3600) }
+
+async function api(path, opts){
+  const r = await fetch(path, opts)
+  const data = await r.json().catch(()=>({ok:false,error:'响应不是 JSON'}))
+  if (!r.ok || data.ok === false) throw new Error(data.error || ('HTTP '+r.status))
+  return data
+}
+async function refresh(){
+  try { state = await api('/api/state'); render() } catch(e){ /* 轮询/SSE 会重试 */ }
+}
+async function command(body){
+  try {
+    const r = await api('/api/command', { method:'POST', headers:{'content-type':'application/json'}, body:JSON.stringify(body) })
+    if (r.state) { state = r.state; render() } else await refresh()
+    if (r.result?.receiver) {
+      const sel = $('#receiver-select')
+      if ([...sel.options].some(o => o.value === r.result.receiver)) { sel.value = r.result.receiver; syncReceiverForm(true) }
+    }
+    if (r.result?.decision) {
+      const d = r.result.decision
+      toast(`判定 ${d.id}：${({continue:'可继续',probe:'需独立试探',halt:'应暂停'})[d.verdict]}（${d.reasons.map(x=>x.code).join('、')||'clean'}）`, d.verdict==='halt')
+    } else toast('操作已受理')
+  } catch(e){ toast(e.message, true) }
+}
+
+function renderStats(){
+  const tv = state.traveler
+  const coils = tv.flatMap(p=>p.coils.map(c=>({...c,pad:p.padId})))
+  const charging = coils.filter(c=>c.deliveringNow).length
+  const probing = coils.filter(c=>c.status==='probing').length
+  const halted = coils.filter(c=>c.blocked).length
+  const adjust = state.review.decisions.filter(d=>d.verdict==='probe').length
+  const items = [
+    [charging,'正在送能线圈'],[probing,'低能试探窗口'],[halted,'禁止升档线圈'],
+    [state.review.prohibitions.length,'暂停记录(含历史)'],[state.audit.length,'审计条目(近80)'],
+  ]
+  $('#stats').innerHTML = items.map(([n,l])=>`<div class="stat"><div class="n">${n}</div><div class="l">${l}</div></div>`).join('')
+  $('#clock').textContent = state.t
+}
+
+function guidanceHtml(c){
+  const g = c.guidance
+  if (!g) return ''
+  const cls = c.latestVerdict==='halt' ? 'halt' : c.latestVerdict==='probe' ? 'probe' : ''
+  const lis = (g.actions||[]).map(a=>`<li>${esc(a.text)}</li>`).join('')
+  return `<div class="guide ${cls}"><b>${esc(g.headline)}</b><ul>${lis}</ul></div>`
+}
+
+function coilCard(p, c){
+  const [stText, stCls] = STATUS[c.status] || [c.status,'st-idle']
+  const m = c.latestMetrics || {}
+  const rx = Number.isFinite(m.rxWatts) ? m.rxWatts : (c.lastCycle ? '—' : '—')
+  const loss = Number.isFinite(m.lossW) ? m.lossW : '—'
+  const level = $('#physical-form [name=levelW]')?.value || '0.9'
+  return `
+  <div class="coil" data-pad="${esc(p.padId)}" data-coil="${esc(c.coilId)}">
+    <div class="coil-head">
+      <span class="coil-id">${esc(c.coilId)}</span>
+      <span class="st ${stCls}">${stText}</span>
+      ${c.blocked ? '<span class="tag now">RAMP BLOCKED</span>' : ''}
+      <span class="muted" style="font-size:11.5px">最新判定 ${esc(c.latestDecisionId||'—')} / ${esc(c.latestVerdict||'未判定')}</span>
+    </div>
+    <div class="metrics">
+      <div class="metric"><b>${c.lastCycle ? c.lastCycle.txWatts : '—'}${c.lastCycle?' W':''}</b><span>发端输入 t=${c.lastCycle?.at ?? '—'}</span></div>
+      <div class="metric"><b>${c.lastCycle ? c.lastCycle.qualityFactor : '—'}</b><span>线圈 Q</span></div>
+      <div class="metric"><b>${c.lastCycle ? c.lastCycle.tempC : '—'}°C</b><span>面板温度(限42)</span></div>
+      <div class="metric"><b>${rx}${Number.isFinite(m.rxWatts)?' W':''}</b><span>收端功率 / 损耗 ${loss}W</span></div>
+    </div>
+    ${guidanceHtml(c)}
+    <div class="btnrow">
+      <button class="probe" data-action="probe" data-pad="${esc(p.padId)}" data-coil="${esc(c.coilId)}" data-level="${level}">低能试探</button>
+      <button class="charge" data-action="charge" data-pad="${esc(p.padId)}" data-coil="${esc(c.coilId)}">继续充电</button>
+      <button class="danger" data-action="stop" data-pad="${esc(p.padId)}" data-coil="${esc(c.coilId)}">停止送能</button>
+    </div>
+  </div>`
+}
+
+function renderPads(){
+  $('#pads').innerHTML = state.traveler.map(p=>{
+    const rec = p.receiver
+    const pos = rec?.position
+    return `<div class="pad-card">
+      <div class="pad-head">
+        <div><span class="pad-title">垫 ${esc(p.padId)}</span><span class="pad-mode">${p.mode==='old'?'OLD 旧款':'WITH-RECEIVER 新款'}</span>
+        <div class="headline">${esc(p.headline)}</div></div>
+      </div>
+      <div class="receiver-line">${rec
+        ? `接收器 <b>${esc(rec.id)}</b> · ${rec.kind==='old'?'旧款（仅能量进入）':'新款（功率/温度/偏移）'}${rec.model?` · ${esc(rec.model)}`:''}${pos?` · 偏移 ≈ <b>${pos.mm ?? '?'}mm</b> (x=${pos.x??'?'}, y=${pos.y??'?'}) · 干扰物：${esc(OBJ_CN[pos.object]||pos.object)}`:''}`
+        : '暂无接收器就位（可在下方接入模拟接收器）'}</div>
+      ${p.coils.map(c=>coilCard(p,c)).join('')}
+    </div>`
+  }).join('')
+  // 接收器下拉 + 目标线圈下拉
+  const recs = state.traveler.filter(p=>p.receiver).map(p=>({id:p.receiver.id,pad:p.padId,pos:p.receiver.position}))
+  const sel = $('#receiver-select')
+  const prev = sel.value
+  sel.innerHTML = recs.map(r=>`<option value="${esc(r.id)}" data-pad="${esc(r.padId)}">${esc(r.id)}（垫 ${esc(r.padId)}）</option>`).join('')
+  if (recs.some(r=>r.id===prev)) sel.value = prev
+  const ts = $('#target-coil')
+  const prevCoil = ts.value
+  ts.innerHTML = state.traveler.flatMap(p=>p.coils.map(c=>`<option value="${esc(p.padId)}:${esc(c.coilId)}">${esc(p.padId)} / ${esc(c.coilId)}</option>`)).join('')
+  if ([...ts.options].some(o=>o.value===prevCoil)) ts.value=prevCoil
+  // 选中接收器时回填位置
+  syncReceiverForm()
+}
+
+function selectedReceiver(){
+  const id = $('#receiver-select').value
+  return state.traveler.map(p=>({p,r:p.receiver})).find(x=>x.r?.id===id)
+}
+function syncReceiverForm(force=false){
+  const id = $('#receiver-select').value
+  // 周期刷新不覆盖旅客正在编辑的偏移/干扰物输入；仅在切换接收器（或强制）时回填。
+  if (!force && id === syncedRecId) return
+  syncedRecId = id
+  const x = selectedReceiver()
+  if (x?.r?.position) { $('#move-x').value = x.r.position.x ?? 0; $('#move-y').value = x.r.position.y ?? 0; $('#object-select').value = x.r.position.object ?? 'none' }
+}
+
+function prohibitionHtml(p, title){
+  const w = p.cause.witness
+  const tx = w.tx, rx = w.rx
+  const reasons = p.cause.reasons.map(r=>`<div class="reason"><b>[${esc(r.code)}]</b> ${esc(r.message)}</div>`).join('')
+  const bands = p.nextAllowed.referenceOffsetBands.map(b=>`[${b.offset[0]},${b.offset[1]}]mm`).join('、') || '无'
+  const conflicts = p.nextAllowed.conflictConstraints.map(c=>`避开 ${esc(c.partnerCoil)} 窗口 [${c.window[0]},${c.window[1]}]`).join('；') || '无'
+  return `<div class="prohibition">
+    <h3>■ ${esc(title||`${p.padId}/${p.coilId}`)} · 禁止决策 ${esc(p.blockDecisionId)} @ t=${p.prohibitedAt}
+      <span class="tag ${p.currentlyBlocked?'now':'hist'}">${p.currentlyBlocked?'当前禁止升档':'已解除·记录留存'}</span></h3>
+    ${reasons}
+    <table class="witness">
+      <tr><th>导致判定的测量组</th><td>tx ${esc(w.txId)} · cycle=${w.cycle}${tx?` · ${esc(tx.pad??p.padId)}/${esc(p.coilId)} seq=${tx.seq??'-'} boot=${esc(tx.boot??'-')} @t=${tx.at}`:''}<br>
+        发端：txWatts=<b>${tx?.txWatts ?? '—'}W</b>，Q=${tx?.qualityFactor ?? '—'}，面板 ${tx?.tempC ?? '—'}°C</td></tr>
+      <tr><th>收端报告</th><td>${rx?`${esc(rx.receiver)} boot=${esc(rx.boot??'-')}：rxWatts=${rx.rxWatts==null?'仅能量进入':rx.rxWatts+'W'}，rxAt=${rx.rxAt??'-'}，arrived=${rx.arrived??'-'}${rx.late?'（迟达，已归旧 episode '+esc(rx.episodeId)+'）':''}`:'无同周期收端功率（旧款有界估计）'}</td></tr>
+      <tr><th>损耗 / 公开上限</th><td>实测损耗 <b>${w.measuredLossW ?? '—'}W</b>${w.lossUpperW!=null?`（含误差上界 ${w.lossUpperW}W）`:''}；损耗上限 ${w.limits.lossLimitW}W；温度上限 ${w.limits.maximumTempC}°C；传感器误差 ${w.limits.sensorErrorW}W</td></tr>
+      <tr><th>见证独立性</th><td>${w.independent?'独立：测量区间未与互扰试探重叠':('不独立：'+w.blockers.map(b=>`${b.coilId}[${b.start},${b.end}]`).join('、'))}</td></tr>
+      <tr><th>停档事实链</th><td>停止请求 requested=t=${p.controlFacts.stopRequestedAt ?? '—'} → 实际停止 actual=t=${p.controlFacts.stoppedAt ?? '—'}${p.controlFacts.requestToActualTicks!=null?`（间隔 ${p.controlFacts.requestToActualTicks} tick；请求消息本身不是输出证明）`:''}</td></tr>
+    </table>
+    <div class="nextallowed">
+      <b>下一次允许的测试范围：</b><br>
+      线圈 ${esc(p.nextAllowed.coil)}；测试档 ${p.nextAllowed.probeTiersW.join('/')} W，最高 ≤ ${p.nextAllowed.maxProbeLevelW}W；
+      参考偏移带 ${bands}；首选中心带 ${JSON.stringify(p.nextAllowed.preferredOffsetBand)}。<br>
+      冲突约束：${esc(conflicts)}。<br>
+      重试前置：${p.nextAllowed.requiresBeforeRetry.map(esc).join('；')}。<br>
+      <span class="muted">${esc(p.nextAllowed.rule)}</span>
+    </div>
+  </div>`
+}
+
+function renderReview(){
+  const ps = state.review.prohibitions
+  $('#prohibitions').innerHTML = ps.length ? ps.map(p=>prohibitionHtml(p)).join('')
+    : '<p class="muted">当前台架还没有暂停记录。可在左侧接入接收器、制造偏心或金属干扰后办理试探。</p>'
+}
+
+function renderAudit(){
+  const items = [...state.audit].reverse().slice(0,70)
+  $('#audit').innerHTML = items.map(a=>{
+    const cls = a.type==='decision' ? `t-decision-${a.data?.verdict||''}` : a.type==='stop-fact' ? 't-stop-fact' : a.type==='rx-unattributed' ? 't-rx-unattributed' : ''
+    return `<div class="a ${cls}"><span class="seq">#${a.seq} t=${a.t}</span>${esc(a.message)}</div>`
+  }).join('')
+}
+
+function render(){ if(!state) return; renderStats(); renderPads(); renderReview(); renderAudit() }
+
+// ---- 事件绑定 ----
+$('#attach-form').addEventListener('submit', async (e)=>{
+  e.preventDefault()
+  const f = new FormData(e.target)
+  await command({ cmd:'attach', padId:f.get('padId'), receiverId:f.get('receiverId')||undefined, kind:f.get('kind'), model:f.get('model')||undefined, x:f.get('x'), y:f.get('y'), object:f.get('object') })
+})
+$('#receiver-select').addEventListener('change', syncReceiverForm)
+
+document.addEventListener('click', async (e)=>{
+  const btn = e.target.closest('button[data-action]')
+  if (!btn) return
+  const action = btn.dataset.action
+  if (action==='probe' || action==='charge' || action==='stop') {
+    const level = $('#physical-form [name=levelW]').value
+    await command({ cmd:action, padId:btn.dataset.pad, coilId:btn.dataset.coil, levelW:Number(level) })
+  } else if (action==='move') {
+    const id = $('#receiver-select').value
+    if(!id) return toast('请先选择接收器', true)
+    await command({ cmd:'move', receiverId:id, x:Number($('#move-x').value), y:Number($('#move-y').value) })
+  } else if (action==='object') {
+    const id = $('#receiver-select').value
+    if(!id) return toast('请先选择接收器', true)
+    await command({ cmd:'object', receiverId:id, object:$('#object-select').value })
+  } else if (action==='reprocess-selected') {
+    const [padId,coilId] = $('#target-coil').value.split(':')
+    const level = Number($('#physical-form [name=levelW]').value)
+    await command({ cmd:'probe', padId, coilId, levelW:level })
+  } else if (action==='charge-selected') {
+    const [padId,coilId] = $('#target-coil').value.split(':')
+    await command({ cmd:'charge', padId, coilId })
+  } else if (action==='stop-selected') {
+    const [padId,coilId] = $('#target-coil').value.split(':')
+    await command({ cmd:'stop', padId, coilId })
+  } else if (action==='replay-fixture') {
+    btn.disabled = true
+    try {
+      const r = await api('/api/replay', { method:'POST' })
+      $('#fixture-review').innerHTML =
+        `<div class="panel" style="box-shadow:none;margin:0;padding:12px;background:#f8fafc">
+          <h2 style="font-size:14px">inputs.json 回查：${r.review.prohibitions.length} 条暂停记录 / ${r.review.decisions.length} 条判定</h2>
+          ${r.review.prohibitions.map(p=>prohibitionHtml(p,'交接资料回查')).join('') || '<p class="muted">无暂停记录</p>'}
+        </div>`
+      toast('交接资料回查完成')
+    } catch(err){ toast(err.message,true) } finally { btn.disabled=false }
+  }
+})
+
+// SSE + 轮询兜底
+try {
+  const es = new EventSource('/api/events')
+  es.addEventListener('open', ()=>{ $('#sse-badge').textContent='实时事件已连接 (SSE)' })
+  for (const ev of ['audit','decision','change']) es.addEventListener(ev, ()=>{ clearTimeout(refresh._t); refresh._t=setTimeout(refresh,180) })
+  es.onerror = ()=>{ $('#sse-badge').textContent='SSE 断开，轮询中…' }
+} catch { /* EventSource 不可用时走轮询 */ }
+setInterval(refresh, 2500)
+refresh()
+</script>
+</body>
+</html>

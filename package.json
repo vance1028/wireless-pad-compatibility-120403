@@ -7,8 +7,13 @@
     "node": ">=22.14.0 <23"
   },
   "scripts": {
-    "build": "node --check scripts/catalog.mjs",
+    "build": "node --check scripts/catalog.mjs && node --check scripts/send-device.mjs && for f in src/*.mjs; do node --check \"$f\" || exit 1; done",
     "inspect": "node scripts/catalog.mjs",
+    "replay": "node src/cli.mjs replay",
+    "demo": "node src/cli.mjs scenario",
+    "serve": "node src/cli.mjs serve",
+    "repl": "node src/cli.mjs repl",
+    "start": "node src/cli.mjs serve",
     "test": "node --test"
   }
 }
